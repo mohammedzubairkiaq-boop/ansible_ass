@@ -1,0 +1,22 @@
+---
+- name: Install and configure SonarQube via Docker
+  hosts: targets
+  become: yes
+
+  tasks:
+    - name: Set vm.max_map_count for SonarQube
+      ansible.builtin.command: sysctl -w vm.max_map_count=262144
+
+    - name: Remove existing SonarQube container if present
+      ansible.builtin.command: docker rm -f sonarqube
+      ignore_errors: yes
+
+    - name: Run SonarQube LTS container
+      ansible.builtin.command: >
+        docker run -d
+        --name sonarqube
+        --restart unless-stopped
+        -p 9000:9000
+        sonarqube:lts-community
+
+      

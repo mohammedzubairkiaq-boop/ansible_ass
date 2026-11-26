@@ -1,0 +1,44 @@
+---
+- name: Install and configure Harbor Registry
+  hosts: targets
+  become: yes
+
+  tasks:
+    - name: Download Harbor online installer
+      ansible.builtin.get_url:
+        url: https://github.com/goharbor/harbor/releases/download/v2.11.1/harbor-online-installer-v2.11.1.tgz
+        dest: /tmp/harbor-online-installer.tgz
+
+    - name: Extract Harbor installer to /opt
+      ansible.builtin.unarchive:
+        src: /tmp/harbor-online-installer.tgz
+        dest: /opt
+        remote_src: yes
+
+    - name: Create harbor.yml from template
+      ansible.builtin.copy:
+        src: /opt/harbor/harbor.yml.tmpl
+        dest: /opt/harbor/harbor.yml
+        remote_src: yes
+
+    - name: Set hostname to localhost in harbor.yml
+      ansible.builtin.replace:
+        path: /opt/harbor/harbor.yml
+        regexp: 'hostname: reg\.mydomain\.com'
+        replace: 'hostname: localhost'
+
+    - name: Change Harbor HTTP port from 80 to 8082
+      ansible.builtin.replace:
+        path: /opt/harbor/harbor.yml
+        regexp: '  port: 80'
+        replace: '  port: 8082'
+
+    - name: Disable HTTPS for local lab setup
+      ansible.builtin.shell: |
+        sed -i '/^https:/,/^  private_key:/s/^/#/' /opt/harbor/harbor.yml
+
+    - name: Run Harbor installer
+      ansible.builtin.command: ./install.sh
+      args:
+        chdir: /opt/harbor
+

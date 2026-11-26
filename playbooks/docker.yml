@@ -1,0 +1,32 @@
+---
+- name: Install and configure Docker and Docker Compose
+  hosts: targets
+  become: yes
+
+  tasks:
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: yes
+
+    - name: Ensure Docker CE and Docker Compose plugin are installed
+      ansible.builtin.apt:
+        name:
+          - docker-ce
+          - docker-compose-plugin
+        state: present
+
+    - name: Start and enable Docker service
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Add user to docker group
+      ansible.builtin.user:
+        name: kiaq-lap-586
+        groups: docker
+        append: yes
+
+
+
+

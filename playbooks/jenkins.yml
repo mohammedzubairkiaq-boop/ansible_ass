@@ -1,0 +1,26 @@
+---
+- name: Install and configure Jenkins via Docker
+  hosts: targets
+  become: yes
+
+  tasks:
+    - name: Create Jenkins data directory
+      ansible.builtin.file:
+        path: /opt/jenkins_home
+        state: directory
+        mode: '0777'
+
+    - name: Remove existing Jenkins container if present
+      ansible.builtin.command: docker rm -f jenkins
+      ignore_errors: yes
+
+    - name: Run Jenkins LTS container
+      ansible.builtin.command: >
+        docker run -d
+        --name jenkins
+        --restart unless-stopped
+        -p 8081:8080
+        -p 50000:50000
+        -v /opt/jenkins_home:/var/jenkins_home
+        jenkins/jenkins:lts
+
